@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Trouvez le mot secret en essayant de vous en approcher le plus possible sémantiquement.">
+<title>cémantix</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+<style>
+:root {
+  color-scheme: dark;
+  --back-bg: #A88588;
+  --back-shadow: #785558;
+  --body-edge: #7DA8B6;
+  --body-bg: #4D7886;
+  --body-shadow: #1D4856;
+  --antibody-edge: #BDE8F6;
+  --antibody-bg: #9DC8D6;
+  --header: #DDD;
+  --antiheader: #333;
+  --summary-edge: #FFE750;
+  --summary-bg: #FFD700;
+  --summary-shadow: #E7B700;
+  --summary-color: black;
+  --summary-link: darkgreen;
+  --dialog-bg: #666;
+  --dialog-shadow: #333;
+  --error: orange;
+  --success-bg: darkgreen;
+  --success-shadow: #004800;
+  --link: lightgreen;
+}
+
+body {
+  background-color: var(--back-bg);
+  margin: 0;
+  text-align: center;
+  -webkit-font-smoothing: subpixel-antialiased;
+  font-family: -apple-system-font, BlinkMacSystemFont, 'Helvetica Neue', sans-serif, 'Apple Color Emoji';
+  text-rendering: optimizeLegibility;
+}
+
+section { display: flex; flex-direction: column; min-height: 100vh; }
+article { display: flex; flex-grow: 1; }
+aside { display: flex; align-items: center; }
+nav { display: flex; text-shadow: 2px 2px 2px var(--back-shadow); }
+
+.icon { font-size: 1.7em !important; margin: .2em; color: gold; }
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 10px;
+  margin-bottom: 5px;
+  padding: 5px;
+  padding-bottom: 1em;
+  background-color: var(--summary-bg);
+  box-shadow: inset 2px 2px 1px var(--summary-edge), 3px 3px 3px var(--back-shadow);
+  color: var(--summary-color);
+  border-radius: 25px;
+  width: 15em;
+}
+.summary a { color: var(--summary-link); }
+#solved { min-height: 1.2em; }
+
+.yesterday {
+  margin: 10px;
+  padding: 10px;
+  box-shadow: inset 2px 2px 2px var(--summary-shadow), 2px 2px var(--summary-edge);
+  background-image: linear-gradient(var(--summary-shadow), var(--summary-edge));
+  border-radius: 5px;
+}
+
+.main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  margin: 1em;
+  margin-bottom: 0;
+  text-align: left;
+}
+
+@media all and (min-width: 800px) and (orientation: landscape) {
+  article { flex-direction: row; }
+  aside { flex: 0 0 auto; flex-direction: column; margin: .5em; }
+  nav { flex-direction: row; margin-top: 1em; }
+  .main { flex: 4 0 0; margin-left: 0; }
+}
+@media not all and (min-width: 800px) and (orientation: landscape) {
+  article { flex-direction: column; }
+  aside { flex-direction: row; justify-content: center; margin: 0 auto; }
+  nav { flex-direction: column; margin-right: 1em; }
+  .main { margin-top: .5em; }
+}
+
+#tabs { display: flex; flex-direction: row; }
+
+.tab {
+  display: block;
+  width: 50%;
+  text-align: center;
+  border-radius: 25px 25px 0px 0px;
+  text-decoration: none;
+  font-size: clamp(1rem, 1rem, 2vw);
+}
+.tab img { width: clamp(30vw, 240px, 40vw); }
+.caption { display: block; font-size: 1.2em; margin-bottom: 20px; }
+
+.active {
+  background-color: var(--body-bg);
+  box-shadow: inset 2px 2px 1px var(--body-edge);
+  text-shadow: 2px 2px var(--antiheader);
+  color: var(--header);
+  z-index: 2;
+}
+.active img { height: 120px; filter: drop-shadow(3px 3px 3px var(--body-edge)); }
+
+.inactive {
+  background-color: var(--antibody-bg);
+  box-shadow: inset 2px 2px 1px var(--antibody-edge), 3px 3px 3px var(--back-shadow);
+  color: var(--antiheader);
+  text-shadow: 2px 2px var(--header);
+  opacity: 0.9;
+}
+.inactive img { height: 120px; filter: drop-shadow(3px 3px 3px var(--antibody-edge)); }
+
+#content {
+  flex-grow: 1;
+  background: var(--body-bg);
+  box-shadow: inset 2px 2px 1px var(--body-edge), 3px 3px 3px var(--back-shadow);
+  margin-top: -10px;
+  padding: 10px;
+  position: relative;
+  border-radius: 10px;
+  z-index: 1;
+}
+
+footer, .footer { margin: 1em; color: var(--header); text-shadow: 1px 1px var(--antiheader); }
+footer a { color: var(--header); }
+
+.form {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: .2em;
+  margin-right: .2em;
+  padding-top: .5em;
+  padding-bottom: .5em;
+  border-radius: 5px;
+}
+
+input {
+  font-size: 1.1em;
+  margin-left: .5em;
+  padding: .3em;
+  padding-left: .4em;
+  padding-right: .4em;
+  border-radius: 5px;
+  border-width: 1px;
+}
+
+.guess { padding-right: 1.6em; }
+.guessbox { position: relative; margin-bottom: .5em; }
+.guess-btn { margin-bottom: .5em; }
+
+.previous {
+  position: absolute;
+  right: 0;
+  top: 0;
+  font-size: 1.2em;
+  padding-right: .4em;
+  user-select: none;
+  visibility: hidden;
+}
+
+.error {
+  font-weight: bold;
+  color: var(--error);
+  margin-left: .7em;
+  margin-bottom: .5em;
+}
+
+.success {
+  position: relative;
+  clear: both;
+  max-height: 0;
+  width: auto;
+  margin-left: 2px;
+  padding-left: 1em;
+  padding-right: 1em;
+  overflow: hidden;
+  background-color: var(--success-bg);
+  box-shadow: inset 2px 2px 2px var(--success-shadow), 2px 2px var(--body-edge);
+  opacity: 0;
+  border-radius: 10px;
+  transition: opacity 1s linear, max-height 3s linear, margin-bottom 1s linear;
+}
+.success a { color: var(--link); }
+
+.secret {
+  margin-left: .7em;
+  padding: .3em;
+  display: none;
+}
+.secret a, .dialog-content a { color: var(--link); }
+
+.game { margin-top: .5em; }
+.guessable .number { user-select: none; }
+.separator { height: 0.5em; }
+
+table.guessable { width: min(32em, 100%); }
+table.guessable.game { font-size: clamp(1vw, 3vw, 1rem); }
+table.guessable td { white-space: nowrap; width: auto; }
+table.guessable td:last-child { width: min(10em, 100%); }
+#guessed { font-weight: bold; }
+
+#cemantix-guessable thead {
+  box-shadow: inset 1px 1px var(--body-edge), 1px 1px 1px var(--body-shadow);
+  border-radius: 5px;
+}
+
+.story thead {
+  background-image: linear-gradient(var(--summary-edge), var(--summary-shadow));
+  border-radius: 5px;
+}
+
+th.order, input#guess-btn, .previous { cursor: pointer; }
+.guesses { text-align: left; }
+
+.story { border-collapse: collapse; margin: auto; }
+.story th:last-child, .story td:last-child { padding-right: 10px; }
+
+.word { text-align: left; padding-left: .3em; }
+.stat, .number { text-align: right; padding-left: .3em; }
+.noselect { user-select: none; }
+
+.growing { width: 0px; transition: width 1s linear; }
+.close { font-weight: bold; }
+.popup { visibility: collapse; }
+.sink { box-shadow: inset 1px 1px 1px var(--body-shadow), 1px 1px var(--body-edge); border-radius: 5px; }
+
+.pctText { display: inline-block; text-align: right; }
+.progress { text-align: left; }
+.progress-container, .progress-bar { display: inline-block; user-select: none; }
+.progress-container {
+  background-color: #333;
+  box-shadow: 1px 1px var(--body-edge);
+  color: black;
+  font-weight: bold;
+  width: 100%;
+  border-radius: 5px;
+}
+.progress-bar { border-radius: 5px; }
+.emoji { padding-left: .3em; padding-right: .3em; user-select: none; }
+
+/* ===== PREGNANCY ANNOUNCEMENT POPUP ===== */
+#pregnancy-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.0);
+  z-index: 10000;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  transition: background 0.8s ease;
+}
+#pregnancy-overlay.visible {
+  display: flex;
+  background: rgba(0,0,0,0.75);
+}
+.pregnancy-card {
+  background: linear-gradient(135deg, #fffde7 0%, #e8f5e9 50%, #e3f2fd 100%);
+  border-radius: 24px;
+  padding: 2.5em 3em;
+  max-width: 480px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 3px #FFD700;
+  animation: cardPop 0.6s cubic-bezier(0.175,0.885,0.32,1.275) forwards;
+  color: #333;
+  position: relative;
+  overflow: hidden;
+}
+@keyframes cardPop {
+  from { transform: scale(0.3) rotate(-5deg); opacity: 0; }
+  to   { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.pregnancy-card h1 {
+  font-size: 2em;
+  margin: 0 0 0.2em;
+  color: #2e7d32;
+  text-shadow: 1px 1px 0 #a5d6a7;
+}
+.pregnancy-card .subtitle {
+  font-size: 1.05em;
+  color: #555;
+  margin-bottom: 1.2em;
+  line-height: 1.5;
+}
+.chouquettes-row {
+  font-size: 4em;
+  margin: 0.3em 0;
+  line-height: 1.2;
+  animation: bounce 1.2s ease infinite;
+}
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.pregnancy-card .detail {
+  background: linear-gradient(90deg, #f9fbe7, #e8f5e9);
+  border-radius: 12px;
+  padding: 1em;
+  margin: 1em 0;
+  font-size: 1.05em;
+  color: #444;
+  line-height: 1.6;
+}
+.pregnancy-card .detail strong {
+  color: #1b5e20;
+}
+
+/* Confetti */
+.confetti-piece {
+  position: fixed;
+  width: 10px;
+  height: 14px;
+  top: -20px;
+  opacity: 0;
+  animation: confettiFall linear forwards;
+  border-radius: 2px;
+  z-index: 10001;
+  pointer-events: none;
+}
+@keyframes confettiFall {
+  0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(110vh) rotate(720deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== PREGNANCY OVERLAY ===== -->
+<div id="pregnancy-overlay" onclick="closePregnancyPopup()">
+  <div class="pregnancy-card">
+    <h1>🎉 SURPRISE ! 🎉</h1>
+    <p class="subtitle">Tu as trouvé le mot… mais pas par hasard !</p>
+    <div class="chouquettes-row">🧁 🤰 🧁</div>
+    <div class="detail">
+      <strong>Solène est enceinte !</strong><br><br>
+      Une deuxième petite chouquette est en route 👶<br>
+      pour <strong>décembre 2026</strong> !<br><br>
+      Elle a hâte de rencontrer<br>
+      la chouquette de <strong>Claire</strong> 🥰
+    </div>
+    <div style="font-size:2em; margin: 0.5em 0">✨</div>
+  </div>
+</div>
+
+<!-- ===== MAIN GAME ===== -->
+<section>
+  <article>
+    <aside>
+      <nav>
+        <a class="material-icons icon" id="rules-button" title="Règles" aria-label="Règles">info</a>
+        <a class="material-icons icon" id="theme-button" title="Couleurs" aria-label="Couleurs">palette</a>
+      </nav>
+      <div class="summary">
+        <h3 class="noselect">Jour nº<b id="puzzle-num">1</b></h3>
+        <div id="solved"></div>
+        <div id="summary">
+          <p id="day-meter">🧊🧊🧊🧊🧊🧊🧊🧊🧊🧊</p>
+          <table class="story">
+            <thead>
+              <tr>
+                <th class="number"><b>‰</b></th>
+                <th class="emoji">🌡</th>
+                <th class="number"><b>°C</b></th>
+              </tr>
+            </thead>
+            <tr><td class="number">1000</td><td class="emoji">🥳</td><td class="decimal number">100</td></tr>
+            <tr><td class="number">999</td><td class="emoji">😱</td><td class="decimal number">63.17</td></tr>
+            <tr><td class="number">990</td><td class="emoji">🔥</td><td class="decimal number">42.77</td></tr>
+            <tr><td class="number">900</td><td class="emoji">🥵</td><td class="decimal number">32.43</td></tr>
+            <tr><td class="number">1</td><td class="emoji">😎</td><td class="decimal number">18.63</td></tr>
+            <tr><td class="number"></td><td class="emoji">🥶</td><td class="decimal number">0</td></tr>
+            <tr><td class="number"></td><td class="emoji">🧊</td><td class="decimal number">-100</td></tr>
+          </table>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <div id="tabs">
+        <a id="cemantix-tab" class="active tab">
+          <img alt="Trouvez le mot secret !" src="https://static.certitudes.org/images/cemantix.svg" width="240" height="180">
+          <span class="caption">Trouvez le mot secret&nbsp;!</span>
+        </a>
+      </div>
+
+      <div id="content">
+        <div id="game">
+          <div id="success" class="success">
+            <p><b>Bravo !</b> Vous avez trouvé en <b><span id="tries"></span></b> essai(s) !</p>
+            <p><span id="meter"></span></p>
+            <p><input type="checkbox" id="see" class="see" onchange="toggleNearby()"> Voir les mots <b>grossesse</b> les plus proches</p>
+          </div>
+
+          <form id="form" class="form" onsubmit="submitGuess(event)">
+            <div class="guessbox">
+              <input
+                placeholder="Mot"
+                autocorrect="off"
+                autocapitalize="none"
+                autocomplete="off"
+                type="search"
+                name="searchTerm"
+                id="guess"
+                class="guess"
+                oninput="onGuessInput()"
+                onkeydown="onGuessKeydown(event)"
+              >
+              <div id="previous" class="previous" onclick="cyclePrevious()">&#10554;</div>
+            </div>
+            <input type="submit" value="Envoyer" id="guess-btn" class="guess-btn" disabled>
+            <label id="error" class="error"></label>
+          </form>
+
+          <div id="secret" class="secret">
+            <a id="reveal" title="Révéler" aria-label="Révéler" onclick="revealSecret()" style="cursor:pointer">
+              <u>Révéler le mot secret</u>&nbsp;👀
+            </a>
+          </div>
+
+          <table id="guessable" class="guessable game">
+            <thead>
+              <tr>
+                <th class="number order" id="chronoOrder" onclick="setSortMode(1)" style="cursor:pointer">Nº</th>
+                <th class="word order" id="alphaOrder" onclick="setSortMode(0)" style="cursor:pointer">Mot&nbsp;&nbsp;&nbsp;</th>
+                <th class="number order" id="temperatureOrder" onclick="setSortMode(2)" style="cursor:pointer">°C</th>
+                <th class="emoji">🌡</th>
+                <th class="number">‰</th>
+                <th class="progress">Progression</th>
+              </tr>
+              <tr id="guessed" class="guesses">
+                <td></td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+            </thead>
+            <tbody id="guesses" class="guesses"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <footer>
+    <div>
+      Inspiré de <a href="https://cemantix.certitudes.org/" target="_blank">cémantix</a> par enigmatix.
+      Données Word2Vec : Jean-Philippe Fauconnier.
+    </div>
+  </footer>
+</section>
+
+<script>
+// ============================================================
+// PRE-COMPUTED WORD SCORES FOR "grossesse"
+// [celsius, permille] — permille null = not in top 1000
+// ============================================================
+const SCORES = {
+  // ‰ 999 (😱)
+  'gestation':        [76.4, 999],
+  // ‰ 990-998 (🔥)
+  'enceinte':         [71.2, 998],
+  'gravide':          [68.5, 996],
+  'maternité':        [63.8, 994],
+  'accouchement':     [60.1, 992],
+  'parturiente':      [57.3, 990],
+  // ‰ 900-989 (🥵)
+  'obstétrique':      [54.2, 988],
+  'accoucher':        [51.8, 986],
+  'prénatal':         [49.5, 983],
+  'périnatal':        [47.2, 980],
+  'obstétricien':     [45.0, 977],
+  'sage-femme':       [43.5, 974],
+  'gynécologue':      [41.8, 971],
+  'fœtus':            [40.2, 968],
+  'foetus':           [40.0, 968],
+  'utérus':           [38.8, 964],
+  'placenta':         [37.5, 960],
+  'embryon':          [36.2, 956],
+  'amniotique':       [35.0, 952],
+  'césarienne':       [33.8, 948],
+  'allaitement':      [32.5, 944],
+  'naissance':        [31.2, 940],
+  'périnatalité':     [30.0, 935],
+  'néonatal':         [28.8, 930],
+  'prématuré':        [27.5, 925],
+  'accouchée':        [26.8, 920],
+  'ovulation':        [26.2, 915],
+  'fertilité':        [25.5, 910],
+  'fécondation':      [24.8, 906],
+  'ovaire':           [24.2, 902],
+  'gynécologie':      [23.8, 900],
+  // ‰ 1-899 (😎)
+  'nouveau-né':       [23.2, 895],
+  'nourrisson':       [22.8, 888],
+  'bébé':             [22.2, 880],
+  'procréation':      [21.8, 872],
+  'stérilité':        [21.2, 863],
+  'fertile':          [20.8, 855],
+  'mère':             [20.2, 845],
+  'maternelle':       [19.8, 835],
+  'pédiatre':         [19.2, 824],
+  'pédiatrie':        [18.8, 813],
+  'maternel':         [18.2, 802],
+  'ovocyte':          [17.8, 790],
+  'conception':       [17.2, 778],
+  'naître':           [16.8, 765],
+  'avortement':       [16.2, 752],
+  'ivg':              [15.8, 738],
+  'contraception':    [15.2, 725],
+  'pilule':           [14.8, 711],
+  'allaiter':         [14.2, 696],
+  'biberon':          [13.8, 682],
+  'layette':          [13.2, 668],
+  'berceau':          [12.8, 653],
+  'poussette':        [12.2, 638],
+  'parentalité':      [11.8, 623],
+  'ventre':           [11.2, 607],
+  'enfant':           [10.8, 591],
+  'femme':            [10.2, 575],
+  'tétine':           [9.8, 558],
+  'couche':           [9.2, 542],
+  'maman':            [8.8, 525],
+  'nourrice':         [8.2, 508],
+  'père':             [7.8, 491],
+  'couple':           [7.5, 478],
+  'naissant':         [7.2, 464],
+  'bébés':            [6.8, 450],
+  'nourrir':          [6.5, 436],
+  'famille':          [6.2, 422],
+  'adoption':         [5.8, 408],
+  'hôpital':          [5.5, 393],
+  'mères':            [5.2, 379],
+  'enfants':          [4.8, 364],
+  'femmes':           [4.5, 350],
+  'landau':           [4.2, 335],
+  'poupée':           [3.8, 320],
+  'papa':             [3.5, 305],
+  'parental':         [3.2, 289],
+  'porte-bébé':       [2.8, 274],
+  'bonheur':          [2.5, 258],
+  'amour':            [2.2, 243],
+  'joie':             [1.8, 228],
+  'heureux':          [1.5, 212],
+  'heureuse':         [1.5, 212],
+  'vie':              [1.2, 196],
+  'attendre':         [0.8, 178],
+  'maman':            [0.5, 162],
+  'beau':             [0.3, 148],
+  'belle':            [0.2, 135],
+  // cold (no permille)
+  'maison':           [0.1, null],
+  'voiture':          [-5.2, null],
+  'chat':             [-8.3, null],
+  'chien':            [-6.1, null],
+  'table':            [-12.4, null],
+  'soleil':           [-3.5, null],
+  'eau':              [-15.8, null],
+  'pain':             [-18.2, null],
+  'fromage':          [-20.1, null],
+  'bleu':             [-22.3, null],
+  'rouge':            [-25.4, null],
+  'livre':            [-10.2, null],
+  'musique':          [-8.8, null],
+};
+
+// Normalize: lowercase + strip leading/trailing spaces
+function normalize(word) {
+  return word.trim().toLowerCase();
+}
+
+// Deterministic hash for unknown words (gives cold but consistent scores)
+function hashScore(word) {
+  let h = 5381;
+  for (let i = 0; i < word.length; i++) {
+    h = Math.imul(h, 31) + word.charCodeAt(i) | 0;
+  }
+  h = Math.abs(h);
+  // Map to range -80 to +5 (cold zone)
+  const cel = (h % 850) / 10 - 80;
+  return [cel, null];
+}
+
+function getWordScore(word) {
+  const key = normalize(word);
+  if (SCORES.hasOwnProperty(key)) return SCORES[key];
+  return hashScore(key);
+}
+
+// ============================================================
+// GAME STATE
+// ============================================================
+const SECRET = 'grossesse';
+let guesses = {};     // word → [guessNumber, [celsius, permille]]
+let guessCount = 0;
+let sortMode = 2;     // 0=alpha, 1=chrono, 2=temperature
+let sortDir = -1;
+let previousList = [];
+let previousIdx = -1;
+let solved = false;
+let revealTimeout = null;
+
+const fmt = new Intl.NumberFormat(navigator.language, { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+
+// ============================================================
+// EMOJI LOGIC
+// ============================================================
+function getEmoji(celsius, permille) {
+  if (permille === 1000) return '🥳';
+  if (permille === 999)  return '😱';
+  if (permille >= 990)   return '🔥';
+  if (permille >= 900)   return '🥵';
+  if (permille >= 1)     return '😎';
+  if (celsius >= 0)      return '🥶';
+  return '🧊';
+}
+
+function getColor(celsius) {
+  if (celsius > 0) {
+    const g = Math.max(0, Math.round(84 - celsius / 12));
+    return `rgb(255,${g},0)`;
+  }
+  return 'rgb(16,64,255)';
+}
+
+// ============================================================
+// RENDER ROW
+// ============================================================
+function renderRow(word, num, celsius, permille, isCurrent) {
+  const emoji = getEmoji(celsius, permille);
+  const color = getColor(celsius);
+  const celStr = fmt.format(celsius);
+  const pStr = permille !== null ? permille : '';
+
+  let closeCls = permille !== null ? 'close' : '';
+  let popupCls = permille !== null ? '' : '';
+  let sinkCls = isCurrent ? ' sink' : '';
+  let bar = '';
+
+  if (permille !== null) {
+    let barStyle = '';
+    let barLabel = '';
+    let growCls = '';
+    let growAttr = '';
+
+    if (isCurrent) {
+      // new guess: animate width
+      growCls = 'growing';
+      growAttr = `data-growth="${permille}"`;
+      if (permille === 1000) { barLabel = 'BINGO !'; }
+      barStyle = `background-image:linear-gradient(to right, yellow, rgb(255,${Math.max(0,255-permille/4)},0));`;
+    } else {
+      barStyle = `background-image:linear-gradient(to right, yellow, rgb(255,${Math.max(0,255-permille/4)},0)); width:${permille/10}%;`;
+    }
+
+    bar = `<span class="progress-container"><span class="progress-bar ${growCls}" ${growAttr} style="${barStyle}">&nbsp;${barLabel}&nbsp;</span></span>`;
+  }
+
+  const popupVisibility = isCurrent && permille !== null ? '' : (permille !== null ? '' : 'visibility:collapse;');
+
+  return `<tr class="${isCurrent ? 'sink' : ''}">
+    <td class="number">${num !== null ? num : ''}</td>
+    <td class="word ${closeCls}" style="color:${color}">${word}</td>
+    <td class="number ${closeCls}" style="color:${color}">${celStr}</td>
+    <td class="emoji">${emoji}</td>
+    <td class="number ${closeCls}">${pStr}</td>
+    <td class="progress">${bar}</td>
+  </tr>`;
+}
+
+// ============================================================
+// RENDER TABLE
+// ============================================================
+function getSortedGuesses(currentWord) {
+  const entries = Object.entries(guesses);
+  if (sortMode === 0) {
+    entries.sort((a, b) => a[0].localeCompare(b[0]));
+  } else if (sortMode === 1) {
+    entries.sort((a, b) => sortDir * (a[1][0] - b[1][0]));
+  } else {
+    entries.sort((a, b) => {
+      const [, [, [ca, pa]]] = a;
+      const [, [, [cb, pb]]] = b;
+      if (pa !== null && pb !== null) return pb - pa;
+      if (pa !== null) return -1;
+      if (pb !== null) return 1;
+      return cb - ca;
+    });
+  }
+  return entries;
+}
+
+// Build nearby list from SCORES (top 1000 words, sorted by permille desc)
+function getNearby() {
+  return Object.entries(SCORES)
+    .filter(([, [, per]]) => per !== null)
+    .sort((a, b) => b[1][1] - a[1][1]);
+}
+
+function renderTable(currentWord) {
+  const sorted = getSortedGuesses(currentWord);
+
+  // Update "guessed" row (current guess at top, bold)
+  if (currentWord && guesses[currentWord]) {
+    const [num, [cel, per]] = guesses[currentWord];
+    document.getElementById('guessed').innerHTML = renderRow(currentWord, num, cel, per, true)
+      .replace('<tr class="sink">', '')
+      .replace('</tr>', '');
+  }
+
+  const showNearby = document.getElementById('see') && document.getElementById('see').checked;
+
+  if (showNearby) {
+    // Merge nearby words with guesses, sorted by permille desc
+    const nearby = getNearby();
+    const guessedByPer = [...sorted].sort((a, b) => {
+      const pa = a[1][1][1] ?? -Infinity;
+      const pb = b[1][1][1] ?? -Infinity;
+      return pb - pa;
+    });
+
+    let ni = 0, gi = 0;
+    let html = '<tr class="separator"></tr>';
+
+    while (ni < nearby.length || gi < guessedByPer.length) {
+      const [nWord, [nCel, nPer]] = ni < nearby.length ? nearby[ni] : [null, [null, -1]];
+      const [gWord, [gNum, [gCel, gPer]]] = gi < guessedByPer.length ? guessedByPer[gi] : [null, [null, [null, -1]]];
+
+      const nP = nPer ?? -1;
+      const gP = gPer ?? -1;
+
+      if (gWord && gWord === currentWord) { gi++; continue; }
+
+      if (gWord && (ni >= nearby.length || gP >= nP)) {
+        // show guessed word
+        html += renderRow(gWord, gNum, gCel, gPer, false);
+        gi++;
+        // skip nearby entry if same word
+        if (ni < nearby.length && normalize(nWord) === normalize(gWord)) ni++;
+      } else if (nWord) {
+        // show nearby word (not yet guessed)
+        if (!guesses[normalize(nWord)]) {
+          html += renderRow(nWord, '', nCel, nPer, false);
+        }
+        ni++;
+      } else {
+        break;
+      }
+    }
+
+    document.getElementById('guesses').innerHTML = html;
+  } else {
+    let html = '<tr class="separator"></tr>';
+    for (const [word, [num, [cel, per]]] of sorted) {
+      if (word === currentWord) continue;
+      html += renderRow(word, num, cel, per, false);
+    }
+    document.getElementById('guesses').innerHTML = html;
+  }
+
+  // Animate progress bars
+  if (currentWord) {
+    setTimeout(() => {
+      document.querySelectorAll('.growing').forEach(el => {
+        const g = parseInt(el.getAttribute('data-growth') || 0);
+        el.style.width = (g / 10) + '%';
+        if (g === 1000) el.textContent = 'BINGO !';
+      });
+    }, 100);
+  }
+}
+
+function toggleNearby() {
+  renderTable(null);
+}
+
+// ============================================================
+// DAY METER
+// ============================================================
+function updateDayMeter() {
+  let c999 = 0, c990 = 0, c900 = 0, c1 = 0, cwarm = 0, ccold = 0;
+  Object.values(guesses).forEach(([, [cel, per]]) => {
+    if (per === null) { cel < 0 ? ccold++ : cwarm++; }
+    else if (per >= 999) c999++;
+    else if (per >= 990) c990++;
+    else if (per >= 900) c900++;
+    else c1++;
+  });
+
+  const total = 10;
+  const total_scored = c999 + c990 + c900 + c1 + cwarm + ccold;
+  if (total_scored === 0) {
+    document.getElementById('day-meter').innerHTML = '🧊'.repeat(10);
+    return;
+  }
+
+  const u = (ccold + cwarm + c1 + c900 + c990 + c999) / total;
+  const a = Math.round(c999 / u);
+  const b = Math.round(c990 / u);
+  const d = Math.round(c900 / u);
+  const e = Math.round(c1 / u);
+  const f = Math.round(cwarm / u);
+  const g = Math.max(0, total - a - b - d - e - f);
+
+  document.getElementById('day-meter').innerHTML =
+    '🧊'.repeat(g) + '🥶'.repeat(f) + '😎'.repeat(e) + '🥵'.repeat(d) + '🔥'.repeat(b) + '😱'.repeat(a);
+}
+
+// ============================================================
+// SUBMIT GUESS
+// ============================================================
+function submitGuess(e) {
+  if (e) e.preventDefault();
+  if (solved) return;
+
+  const input = document.getElementById('guess');
+  const word = normalize(input.value);
+  if (!word) return;
+
+  document.getElementById('error').textContent = '';
+
+  if (guesses[word]) {
+    document.getElementById('error').textContent = 'Déjà essayé !';
+    input.value = '';
+    input.focus();
+    return;
+  }
+
+  const isSecret = word === SECRET;
+  const [celsius, permille] = isSecret ? [100.0, 1000] : getWordScore(word);
+
+  guessCount++;
+  guesses[word] = [guessCount, [celsius, permille]];
+  previousList.unshift(word);
+  previousIdx = -1;
+
+  renderTable(word);
+  updateDayMeter();
+
+  if (isSecret) {
+    handleWin();
+  }
+
+  input.value = '';
+  document.getElementById('guess-btn').disabled = true;
+  document.getElementById('previous').style.visibility = previousList.length > 0 ? 'visible' : 'hidden';
+  maybeShowReveal();
+  input.focus();
+}
+
+// ============================================================
+// WIN HANDLING
+// ============================================================
+function handleWin() {
+  solved = true;
+
+  // Show success banner
+  const successEl = document.getElementById('success');
+  document.getElementById('tries').textContent = guessCount;
+  successEl.style.opacity = '1';
+  successEl.style.maxHeight = '200px';
+  successEl.style.marginBottom = '1em';
+
+  // Update meter
+  document.getElementById('meter').innerHTML = '🥳';
+
+  // Hide form + reveal
+  document.getElementById('form').style.display = 'none';
+  document.getElementById('secret').style.display = 'none';
+
+  // Confetti then popup
+  setTimeout(() => {
+    launchConfetti();
+    setTimeout(showPregnancyPopup, 1200);
+  }, 800);
+}
+
+function revealSecret() {
+  if (window.confirm('Révéler le mot secret ?')) {
+    const input = document.getElementById('guess');
+    input.value = SECRET;
+    submitGuess(null);
+  }
+}
+
+// ============================================================
+// PREGNANCY POPUP
+// ============================================================
+function showPregnancyPopup() {
+  const overlay = document.getElementById('pregnancy-overlay');
+  overlay.style.display = 'flex';
+  requestAnimationFrame(() => {
+    overlay.style.background = 'rgba(0,0,0,0.75)';
+  });
+}
+
+function closePregnancyPopup() {
+  const overlay = document.getElementById('pregnancy-overlay');
+  overlay.style.background = 'rgba(0,0,0,0)';
+  setTimeout(() => { overlay.style.display = 'none'; }, 400);
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function launchConfetti() {
+  const colors = ['#ff69b4','#ff1493','#ff6b6b','#ffd700','#87ceeb','#90ee90','#dda0dd'];
+  for (let i = 0; i < 80; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDuration = (Math.random() * 2 + 2) + 's';
+    piece.style.animationDelay = Math.random() * 1.5 + 's';
+    piece.style.width = (Math.random() * 8 + 6) + 'px';
+    piece.style.height = (Math.random() * 10 + 8) + 'px';
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    document.body.appendChild(piece);
+    piece.addEventListener('animationend', () => piece.remove());
+  }
+}
+
+// ============================================================
+// INPUT HANDLING
+// ============================================================
+function onGuessInput() {
+  const val = document.getElementById('guess').value.trim();
+  document.getElementById('guess-btn').disabled = val.length === 0;
+  document.getElementById('previous').style.visibility =
+    val.length === 0 && previousList.length > 0 ? 'visible' : 'hidden';
+}
+
+function onGuessKeydown(e) {
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (previousList.length === 0) return;
+    if (e.key === 'ArrowUp') {
+      previousIdx = Math.min(previousIdx + 1, previousList.length - 1);
+    } else {
+      previousIdx = Math.max(previousIdx - 1, -1);
+    }
+    const input = document.getElementById('guess');
+    input.value = previousIdx >= 0 ? previousList[previousIdx] : '';
+    onGuessInput();
+  }
+}
+
+function cyclePrevious() {
+  if (previousList.length === 0) return;
+  previousIdx = (previousIdx + 1) % previousList.length;
+  const input = document.getElementById('guess');
+  input.value = previousList[previousIdx];
+  onGuessInput();
+  input.focus();
+}
+
+// ============================================================
+// SORT
+// ============================================================
+function setSortMode(mode) {
+  if (sortMode === mode && mode === 1) sortDir = -sortDir;
+  sortMode = mode;
+  renderTable(null);
+}
+
+// ============================================================
+// SECRET REVEAL (show after 20 guesses)
+// ============================================================
+function maybeShowReveal() {
+  if (!solved && guessCount >= 20) {
+    document.getElementById('secret').style.display = 'block';
+  }
+}
+
+// Init
+document.getElementById('guess').focus();
+
+</script>
+</body>
+</html>
